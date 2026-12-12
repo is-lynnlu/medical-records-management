@@ -195,7 +195,11 @@ function applyPrivatePresentation(updates){
  const mergedList=key=>patches.flatMap(p=>p[key]||[]);
  state.privatePresentation={therapyPeriods:mergedList('therapyPeriods'),stageDateRanges:mergedMap('stageDateRanges'),markerCycles:mergedMap('markerCycles'),calendarEvents:mergedMap('calendarEvents'),s1Ranges:mergedList('s1Ranges'),removedRecordIds:mergedList('removedRecordIds'),rules:mergedMap('rules'),imagingDiscDates:mergedList('imagingDiscDates')};
  CALENDAR_DATA.events=mergedMap('calendarBase');CALENDAR_DATA.phases=mergedMap('calendarPhases');
- for(const [date,events] of Object.entries(state.privatePresentation.calendarEvents)){
+ const eventEntries=[
+   ...Object.entries(state.privatePresentation.calendarEvents),
+   ...patches.flatMap(p=>Object.entries(p.calendarEventAdditions||{}))
+ ];
+ for(const [date,events] of eventEntries){
    CALENDAR_DATA.events[date]=[...new Set([...(CALENDAR_DATA.events[date]||[]),...events])];
  }
 }
