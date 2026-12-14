@@ -288,10 +288,14 @@ function findingState(text,rule){
 function recurrenceFindings(text){
   return [...new Set(reportSentences(text).map(sentence=>sentence.trim()).filter(sentence=>/复发/.test(sentence)))].join(' ');
 }
+function isReportMetadataLine(line){return /^(?:书写|审核|报告|检查|申请|签发|打印)\s*(?:日期|时间)\s*[:：]|^(?:检查号|报告号|申请单号|病案号|报告医师|审核医师|书写医师)\s*[:：]/.test(line.trim())}
+function comparisonReportBody(text){
+  return text.split(/\r?\n/).filter(line=>!isReportMetadataLine(line)).join('\n');
+}
 function reportFindingText(text){
   return reportSentences(text).map(sentence=>{
     const line=sentence.trim();
-    if(/^(?:书写|审核|报告|检查|申请|签发|打印)\s*(?:日期|时间)\s*[:：]|^(?:检查号|报告号|申请单号|病案号|报告医师|审核医师|书写医师)\s*[:：]/.test(line))return '';
+    if(isReportMetadataLine(line))return '';
     return line
       .replace(/^(?:[【\[]\s*)?(?:印象|影像印象|诊断意见|检查所见|影像所见|检查意见)(?:\s*[】\]])?\s*(?:[:：]\s*|$)/,'')
       .replace(/^(?:[“"]?[^“”"\n]{1,20}术后[”"]?，\s*)?与[^。；;：:\n]{1,50}(?:对比|比较)\s*[:：]\s*/,'')
@@ -353,7 +357,7 @@ function compareSummaryHtml(analysis,older,newer){
 }
 function comparisonReportsHtml(older,newer){
   const reports=[older,newer];
-  const sections=reports.map(report=>imagingReportSections(compareText(report),report.title,report.groupReportByRegion));
+  const sections=reports.map(report=>imagingReportSections(comparisonReportBody(compareText(report)),report.title,report.groupReportByRegion));
   const align=sections.every(parts=>parts.length===2&&parts[0].region==='chest'&&parts[1].region==='abd');
   const cards=reports.map((report,index)=>{
     const heading=index===0?'较早报告':'较新报告';
