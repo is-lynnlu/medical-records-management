@@ -137,7 +137,7 @@ body{background:#f5f0ea}
 
 /* Imaging report structure and reliable date-picker icon */
 .range-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px}.range-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.imaging-report,.report-block{display:grid;gap:0;margin-top:10px}.imaging-section{padding:12px 0;background:transparent}.imaging-section+.imaging-section{border-top:1px solid var(--line)}.imaging-section h4{margin:0 0 7px!important;color:#5f4c42;font-weight:700!important}.imaging-section p{margin:0;white-space:pre-wrap}.imaging-alert{color:#8b3f2d;font-weight:750!important;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}.imaging-expert-alert{color:var(--red);font-weight:750!important}.record-tags{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:wrap}.disc-pill{background:#eee6d9;color:#755844}
-.imaging-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.compare-panel{margin:0 0 16px;padding:16px;border:1px solid #dbc6b8;border-radius:16px;background:#fffaf6}.compare-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.compare-field{display:grid;gap:6px;color:#5f4c42;font-weight:650}.compare-field select{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#fff;color:var(--ink)}.compare-result{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}.compare-result-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.compare-result-head h3{margin:0}.compare-disclaimer{margin:5px 0 0;color:var(--muted)}.compare-summary{margin:14px 0;padding:13px 14px;border-radius:14px;background:#f7efe7}.compare-summary h4{margin:0 0 7px!important}.compare-flags{display:flex;gap:7px;flex-wrap:wrap}.compare-flag{display:inline-flex;border-radius:999px;padding:4px 9px;background:#eee4dc;color:#674d40;font-weight:700}.compare-flag.progress{background:#f8dfdc;color:#94392c}.compare-flag.improve{background:#dff0e7;color:#276846}.compare-flag.stable{background:#e5edf3;color:#365d73}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.compare-report{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}.compare-report h4{margin:0 0 4px!important}.compare-report .date{margin:0 0 8px}.compare-report .imaging-section{padding:10px 0}.compare-empty{color:var(--muted)}@media(max-width:760px){.compare-controls,.compare-grid{grid-template-columns:1fr}.compare-controls button{width:100%}.imaging-actions{width:100%;justify-content:stretch}.imaging-actions>.range-wrap{flex:1}.imaging-actions>#imagingCompareToggle{flex:0 0 auto}}
+.imaging-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.compare-panel{margin:0 0 16px;padding:16px;border:1px solid #dbc6b8;border-radius:16px;background:#fffaf6}.compare-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.compare-field{display:grid;gap:6px;color:#5f4c42;font-weight:650}.compare-field select{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#fff;color:var(--ink)}.compare-result{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}.compare-result-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.compare-result-head h3{margin:0}.compare-disclaimer{margin:5px 0 0;color:var(--muted)}.compare-summary{margin:14px 0;padding:13px 14px;border-radius:14px;background:#f7efe7}.compare-summary h4{margin:0 0 7px!important}.compare-flags{display:flex;gap:7px;flex-wrap:wrap}.compare-flag{display:inline-flex;border-radius:999px;padding:4px 9px;background:#eee4dc;color:#674d40;font-weight:700}.compare-flag.progress{background:#f8dfdc;color:#94392c}.compare-flag.improve{background:#dff0e7;color:#276846}.compare-flag.stable{background:#e5edf3;color:#365d73}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.compare-report{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}.compare-report h4{margin:0 0 4px!important}.compare-report .date{margin:0 0 8px}.compare-report .imaging-section{padding:10px 0}@supports(grid-template-rows:subgrid){@media(min-width:761px){.compare-grid-aligned .compare-report{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;min-width:0}}}.compare-empty{color:var(--muted)}@media(max-width:760px){.compare-controls,.compare-grid{grid-template-columns:1fr}.compare-controls button{width:100%}.imaging-actions{width:100%;justify-content:stretch}.imaging-actions>.range-wrap{flex:1}.imaging-actions>#imagingCompareToggle{flex:0 0 auto}}
 .range-month-select{display:flex;justify-content:center;gap:4px;min-width:0}.range-month-select select{width:auto;min-width:0;padding:4px 2px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:#5f4c42;font:inherit;cursor:pointer}
 
 /* Keep date-picker controls independent of page-wide filter widths. */
@@ -231,15 +231,43 @@ function highlightImagingSentences(value){const rules=privateRules();let expert=
 }
 function imagingSectionKind(value){const text=String(value||''),chest=(text.match(/(?:双肺|左肺|右肺|肺内|肺部|肺叶|肺段|肺门|肺结节|胸膜|胸腔|纵隔|气管|支气管|心包|心影)/g)||[]).length,abd=(text.match(/(?:肝脏|肝内|肝门|肝实质|胆囊|胆管|胰腺|胰体|胰尾|脾脏|脾门|肾脏|双肾|肾上腺|胃壁|胃腔|肠系膜|结肠|直肠|腹膜|腹腔|盆腔|膀胱|前列腺|门静脉|腹水)/g)||[]).length;if(chest===abd)return'';return chest>abd?'chest':'abd'}
 function orderedImagingSections(text,title){const normalized=imagingReportText(text);if(!/(?:CT|胸腹盆|胰腺薄扫)/i.test(String(title||'')))return null;const groups={chest:[],abd:[]};const distribute=(value,preferred='')=>{const units=(String(value||'').match(/[^。！？；;\n]+[。！？；;]?/g)||[]).map(x=>x.trim()).filter(Boolean),pending=[];let lastKind=preferred;units.forEach(unit=>{const detected=imagingSectionKind(unit),kind=detected||lastKind||preferred;if(kind){if(pending.length){groups[kind].push(...pending);pending.length=0}groups[kind].push(unit);lastKind=kind}else pending.push(unit)});if(pending.length&&preferred)groups[preferred].push(...pending)};const labelled=normalized.match(/【(?:胸部|腹盆部)检查意见】/g);if(labelled){const parts=normalized.split(/(【(?:胸部|腹盆部)检查意见】)/);let preferred='';parts.forEach(part=>{if(part==='【胸部检查意见】')preferred='chest';else if(part==='【腹盆部检查意见】')preferred='abd';else if(preferred&&part.trim())distribute(part,preferred)});if(groups.chest.length&&groups.abd.length)return groups}groups.chest.length=0;groups.abd.length=0;distribute(normalized);return groups.chest.length&&groups.abd.length?groups:null}
-function imagingReportHtml(value,title,groupByRegion=true,defaultHeading='检查意见'){
+function imagingReportSections(value,title,groupByRegion=true,defaultHeading='检查意见'){
   const text=imagingReportText(value);
   if(/FAPI\s*PET\s*\/\s*CT/i.test(String(title||''))&&text.includes('【诊断意见】')){
     const diagnosisIndex=text.indexOf('【诊断意见】');
     const highlight=part=>(privateRules().imagingHighlightPattern?part.split(new RegExp(privateRules().imagingHighlightPattern,'g')):[part]).map((segment,index)=>index%2?'<span class="imaging-expert-alert">'+esc(segment)+'</span>':highlightImagingSentences(segment)).join('');
-    return '<section class="imaging-section"><p>'+highlight(text.slice(0,diagnosisIndex).trim())+'</p></section>'+
-      '<section class="imaging-section"><h4>【诊断意见】</h4><p>'+highlight(text.slice(diagnosisIndex+'【诊断意见】'.length).trim())+'</p></section>';
+    return [
+      {region:'',html:'<section class="imaging-section"><p>'+highlight(text.slice(0,diagnosisIndex).trim())+'</p></section>'},
+      {region:'',html:'<section class="imaging-section"><h4>【诊断意见】</h4><p>'+highlight(text.slice(diagnosisIndex+'【诊断意见】'.length).trim())+'</p></section>'}
+    ];
   }
-  const ordered=groupByRegion?orderedImagingSections(text,title):null;if(ordered)return ['chest','abd'].map(kind=>'<section class="imaging-section"><h4>'+(kind==='chest'?'胸部检查意见':'腹盆部检查意见')+'</h4><p>'+highlightImagingSentences(ordered[kind].join(''))+'</p></section>').join('');const parts=text.split(/(【(?:胸部|腹盆部)检查意见】)/),sections=[];let heading=defaultHeading,body='';const flush=()=>{if(body.trim())sections.push('<section class="imaging-section">'+(heading?'<h4>'+esc(heading)+'</h4>':'')+'<p>'+highlightImagingSentences(body.trim())+'</p></section>');body=''};parts.forEach(part=>{if(/^【(?:胸部|腹盆部)检查意见】$/.test(part)){flush();heading=part.slice(1,-1)}else body+=part});flush();return sections.join('')}
+  const ordered=groupByRegion?orderedImagingSections(text,title):null;
+  const regionHeadings={chest:'胸部检查意见',abd:'腹盆部检查意见'};
+  const section=(region,heading,body)=>({
+    region,
+    html:'<section class="imaging-section">'+(heading?'<h4>'+esc(heading)+'</h4>':'')+'<p>'+highlightImagingSentences(body)+'</p></section>'
+  });
+  if(ordered)return Object.keys(regionHeadings).map(region=>section(region,regionHeadings[region],ordered[region].join('')));
+  const parts=text.split(/(【(?:胸部|腹盆部)检查意见】)/);
+  const sections=[];
+  let heading=defaultHeading,region='',body='';
+  const flush=()=>{
+    if(body.trim())sections.push(section(region,heading,body.trim()));
+    body='';
+  };
+  parts.forEach(part=>{
+    if(part==='【胸部检查意见】'||part==='【腹盆部检查意见】'){
+      flush();
+      region=part==='【胸部检查意见】'?'chest':'abd';
+      heading=regionHeadings[region];
+    }else body+=part;
+  });
+  flush();
+  return sections;
+}
+function imagingReportHtml(value,title,groupByRegion=true,defaultHeading='检查意见'){
+  return imagingReportSections(value,title,groupByRegion,defaultHeading).map(section=>section.html).join('');
+}
 function compareReportLabel(r){return (r.date||'日期未记录')+' · '+imagingTitle(r.title)}
 function compareText(r){return imagingReportText(r?.details||r?.summary||'')}
 function reportSentences(text){return String(text||'').replace(/【(?:胸部|腹盆部)检查意见】/g,'').match(/[^。！？；;\n]+[。！？；;]?/g)||[]}
@@ -323,7 +351,18 @@ function compareSummaryHtml(analysis,older,newer){
   return '<div class="compare-summary">'+(rows.length?table:'<p>这两份报告暂无可汇总的对照条目。</p>')+
     '<p class="compare-disclaimer">变化栏依据报告原文。“未提及”表示未匹配到对应描述，同部位文字也可能指不同病灶。“同前”等沿用原报告的对比日期。</p></div>';
 }
-function imagingCompareResult(rows){if(!state.imagingCompareReady)return'';const reportOne=rows.find(r=>r.date===state.imagingCompareOlder),reportTwo=rows.find(r=>r.date===state.imagingCompareNewer);if(!reportOne||!reportTwo)return'<div class="compare-result compare-empty">请选择两份有效报告后再进行对比。</div>';if(reportOne===reportTwo||reportOne.date===reportTwo.date)return'<div class="compare-result compare-empty">请选择两份不同的报告进行对比。</div>';const [older,newer]=[reportOne,reportTwo].sort((a,b)=>a.date.localeCompare(b.date));const analysis=compareAnalysis(older,newer);return '<div class="compare-result"><div class="compare-result-head"><div><h3>报告对比结果</h3><p class="compare-disclaimer">系统已按检查日期自动识别先后。以下为依据报告文字生成的辅助整理，不替代医生阅片或临床判断。</p></div><div class="compare-flags">'+analysis.signals.map(x=>'<span class="compare-flag '+x.kind+'">'+esc(x.label)+'</span>').join('')+'</div></div>'+compareSummaryHtml(analysis,older,newer)+'<div class="compare-grid"><article class="compare-report"><h4>较早报告</h4><p class="date">'+esc(older.date)+' · '+esc(imagingTitle(older.title))+'</p>'+imagingReportHtml(compareText(older),older.title,older.groupReportByRegion)+'</article><article class="compare-report"><h4>较新报告</h4><p class="date">'+esc(newer.date)+' · '+esc(imagingTitle(newer.title))+'</p>'+imagingReportHtml(compareText(newer),newer.title,newer.groupReportByRegion)+'</article></div></div>'}
+function comparisonReportsHtml(older,newer){
+  const reports=[older,newer];
+  const sections=reports.map(report=>imagingReportSections(compareText(report),report.title,report.groupReportByRegion));
+  const align=sections.every(parts=>parts.length===2&&parts[0].region==='chest'&&parts[1].region==='abd');
+  const cards=reports.map((report,index)=>{
+    const heading=index===0?'较早报告':'较新报告';
+    return '<article class="compare-report"><header><h4>'+heading+'</h4><p class="date">'+esc(compareReportLabel(report))+'</p></header>'+
+      sections[index].map(section=>section.html).join('')+'</article>';
+  });
+  return '<div class="compare-grid'+(align?' compare-grid-aligned':'')+'">'+cards.join('')+'</div>';
+}
+function imagingCompareResult(rows){if(!state.imagingCompareReady)return'';const reportOne=rows.find(r=>r.date===state.imagingCompareOlder),reportTwo=rows.find(r=>r.date===state.imagingCompareNewer);if(!reportOne||!reportTwo)return'<div class="compare-result compare-empty">请选择两份有效报告后再进行对比。</div>';if(reportOne===reportTwo||reportOne.date===reportTwo.date)return'<div class="compare-result compare-empty">请选择两份不同的报告进行对比。</div>';const [older,newer]=[reportOne,reportTwo].sort((a,b)=>a.date.localeCompare(b.date));const analysis=compareAnalysis(older,newer);return '<div class="compare-result"><div class="compare-result-head"><div><h3>报告对比结果</h3><p class="compare-disclaimer">系统已按检查日期自动识别先后。以下为依据报告文字生成的辅助整理，不替代医生阅片或临床判断。</p></div><div class="compare-flags">'+analysis.signals.map(x=>'<span class="compare-flag '+x.kind+'">'+esc(x.label)+'</span>').join('')+'</div></div>'+compareSummaryHtml(analysis,older,newer)+comparisonReportsHtml(older,newer)+'</div>'}
 function imagingComparePanel(rows){if(!state.imagingCompareOpen)return'';const sorted=[...rows].sort((a,b)=>a.date.localeCompare(b.date));if(!state.imagingCompareOlder&&sorted.length>1)state.imagingCompareOlder=sorted.at(-2).date;if(!state.imagingCompareNewer&&sorted.length)state.imagingCompareNewer=sorted.at(-1).date;const options=selected=>sorted.map(r=>'<option value="'+esc(r.date)+'"'+(r.date===selected?' selected':'')+'>'+esc(compareReportLabel(r))+'</option>').join('');return '<section class="compare-panel"><div class="compare-controls"><label class="compare-field">报告一<select id="imagingCompareOlder">'+options(state.imagingCompareOlder)+'</select></label><label class="compare-field">报告二<select id="imagingCompareNewer">'+options(state.imagingCompareNewer)+'</select></label><button id="imagingCompareConfirm">确定</button></div>'+imagingCompareResult(sorted)+'</section>'}
 function reportRow(value,title){return '<div class="report-block"><b>报告：</b>'+imagingReportHtml(value,title,false,'')+'</div>'}function cleanSurgeryText(value){return applyTextRules(value,privateRules().surgeryTextRules).replace(/\n{3,}/g,'\n\n').trim()}function currentStage(value){return privateStageDates(applyTextRules(String(value||'').replace(/(20\d{2})[年.\/](\d{1,2})[月.\/](\d{1,2})日?/g,(_,y,m,d)=>y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0')).replace(/(20\d{2}-\d{2}-\d{2})\s*[~～—–至]\s*(20\d{2}-\d{2}-\d{2}|至今)/g,'$1～$2').replace(/(20\d{2}-\d{2}-\d{2}～(?:20\d{2}-\d{2}-\d{2}|至今))[ \t]*(?:[：:][ \t]*)?\n[ \t]*(?:[：:][ \t]*)?(?=\S)/g,'$1：').replace(/(^|\n)(\d{4}-\d{2}-\d{2}～(?:\d{4}-\d{2}-\d{2}|至今))(?![：:])/g,'$1$2：'),privateRules().stageTextRules))}const MARKER_REFS={'CA242':25,'CEA':5.00,'CA19-9':34.00,'CA125':35.00,'CA72-4':9.8};
 const MARKER_LABELS={'AFP':'甲胎蛋白','CA242':'糖类抗原','CEA':'癌胚抗原','CA19-9':'糖类抗原','CA125':'糖类抗原','CA72-4':'癌胚抗原','NSE':'神经元特异性烯醇化酶','VEGF':'血管内皮生长因子'};
