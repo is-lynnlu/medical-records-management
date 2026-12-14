@@ -148,7 +148,7 @@ body{background:#f5f0ea}
 .range-popover .range-month-select select[data-range-jump="month"]{flex-basis:66px;width:66px!important}
 
 .lab-number-high{color:var(--red)}.lab-number-low{color:#008a3b}
-.compare-summary .compare-section h4{margin:0!important}.compare-summary .compare-section .table-wrap{margin-top:0!important}.compare-section+.compare-section{margin-top:14px}.compare-section>p{margin-top:0}
+.compare-summary .compare-section h4{margin:0!important}.compare-summary .table-wrap{margin-top:0!important}.compare-findings-table{min-width:720px;table-layout:fixed}.compare-findings-table th,.compare-findings-table td{vertical-align:top;overflow-wrap:anywhere}.compare-findings-table th:first-child{width:16%}.compare-findings-table th:nth-child(2),.compare-findings-table th:nth-child(3){width:33%}.compare-findings-table th:last-child{width:18%}.compare-section+.compare-section{margin-top:14px}.compare-section>p{margin-top:0}
 
 /* Overview cards: compact module links */
 .overview-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
@@ -293,11 +293,35 @@ function compareAnalysis(older,newer){
 const result=findingChanges(older,newer);
 return {signals:[{kind:'stable',label:'报告文字对照'}],result};
 }
+function reportChangeText(row,mention){
+  const comparison = row.new.match(/(?:较前|比前)(?:范围|体积|长径|直径|数量|程度|显示)?(?:略|稍|明显|部分|更)?(?:缩小|增大|减轻|增多|减少|增厚|变薄|清晰|模糊|变化不大|无明显变化)|大致同前|基本同前|同前|变化不大|无明显变化/);
+  if(mention==='仅新报告提及'&&comparison)return mention+'，'+comparison[0];
+  if(mention)return mention;
+  if(comparison)return comparison[0];
+  return row.old===row.new?'两次描述一致':'两次均提及';
+}
 function compareSummaryHtml(analysis,older,newer){
-const r=analysis.result;
-const table=rows=>'<div class="table-wrap"><table><thead><tr><th>部位／项目</th><th>'+esc(older.date)+'</th><th>'+esc(newer.date)+'</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.old)+'</td><td>'+esc(x.new)+'</td></tr>').join('')+'</tbody></table></div>';
-const section=(title,rows)=>'<div class="compare-section"><h4>'+title+'</h4>'+(rows.length?table(rows):'<p>无匹配项。</p>')+'</div>';
-return '<div class="compare-summary">'+section('旧报告提及，新报告未提及',r.oldOnly)+section('新报告提及，旧报告未提及',r.newOnly)+section('两次均提及的部位／项目',r.paired)+section('转移相关描述',r.metastasisRows)+'<p class="compare-disclaimer">以上比较报告文字：未提及不等于病灶消失或新发；“不除外转移”“未见转移”等限定语保留原意。同部位不保证同一病灶，“同前”等沿用原报告的对比日期。</p></div>';
+  const {oldOnly,newOnly,paired,metastasisRows}=analysis.result;
+  const rows=[
+    ...newOnly.map(row=>({...row,mention:'仅新报告提及'})),
+    ...oldOnly.map(row=>({...row,mention:'仅旧报告提及'})),
+    ...paired,
+    ...metastasisRows.map(row=>({...row,mention:row.old==='未提及'?'仅新报告提及':row.new==='未提及'?'仅旧报告提及':''}))
+  ];
+  const reportHeading=report=>{
+    const title=imagingTitle(report.title).replace(/^胸腹盆增强CT(?:\s*[+＋]\s*胰腺薄扫)?$/,'增强CT');
+    return esc(report.date+' '+title);
+  };
+  const table='<div class="table-wrap"><table class="compare-findings-table">'+
+    '<thead><tr><th scope="col">位置</th><th scope="col">'+reportHeading(older)+'</th><th scope="col">'+reportHeading(newer)+'</th><th scope="col">变化</th></tr></thead>'+
+    '<tbody>'+rows.map(row=>{
+      const location=row.name==='复发相关描述'
+        ? (row.new+' '+row.old).match(/胰(?:腺)?(?:头|体尾|体|尾)?残端/)?.[0]||row.name
+        : row.name;
+      return '<tr><td>'+esc(location)+'</td><td>'+esc(row.old)+'</td><td>'+esc(row.new)+'</td><td>'+esc(reportChangeText(row,row.mention))+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  return '<div class="compare-summary">'+(rows.length?table:'<p>这两份报告暂无可汇总的对照条目。</p>')+
+    '<p class="compare-disclaimer">变化栏依据报告原文。“未提及”表示未匹配到对应描述，同部位文字也可能指不同病灶。“同前”等沿用原报告的对比日期。</p></div>';
 }
 function imagingCompareResult(rows){if(!state.imagingCompareReady)return'';const reportOne=rows.find(r=>r.date===state.imagingCompareOlder),reportTwo=rows.find(r=>r.date===state.imagingCompareNewer);if(!reportOne||!reportTwo)return'<div class="compare-result compare-empty">请选择两份有效报告后再进行对比。</div>';if(reportOne===reportTwo||reportOne.date===reportTwo.date)return'<div class="compare-result compare-empty">请选择两份不同的报告进行对比。</div>';const [older,newer]=[reportOne,reportTwo].sort((a,b)=>a.date.localeCompare(b.date));const analysis=compareAnalysis(older,newer);return '<div class="compare-result"><div class="compare-result-head"><div><h3>报告对比结果</h3><p class="compare-disclaimer">系统已按检查日期自动识别先后。以下为依据报告文字生成的辅助整理，不替代医生阅片或临床判断。</p></div><div class="compare-flags">'+analysis.signals.map(x=>'<span class="compare-flag '+x.kind+'">'+esc(x.label)+'</span>').join('')+'</div></div>'+compareSummaryHtml(analysis,older,newer)+'<div class="compare-grid"><article class="compare-report"><h4>较早报告</h4><p class="date">'+esc(older.date)+' · '+esc(imagingTitle(older.title))+'</p>'+imagingReportHtml(compareText(older),older.title,older.groupReportByRegion)+'</article><article class="compare-report"><h4>较新报告</h4><p class="date">'+esc(newer.date)+' · '+esc(imagingTitle(newer.title))+'</p>'+imagingReportHtml(compareText(newer),newer.title,newer.groupReportByRegion)+'</article></div></div>'}
 function imagingComparePanel(rows){if(!state.imagingCompareOpen)return'';const sorted=[...rows].sort((a,b)=>a.date.localeCompare(b.date));if(!state.imagingCompareOlder&&sorted.length>1)state.imagingCompareOlder=sorted.at(-2).date;if(!state.imagingCompareNewer&&sorted.length)state.imagingCompareNewer=sorted.at(-1).date;const options=selected=>sorted.map(r=>'<option value="'+esc(r.date)+'"'+(r.date===selected?' selected':'')+'>'+esc(compareReportLabel(r))+'</option>').join('');return '<section class="compare-panel"><div class="compare-controls"><label class="compare-field">报告一<select id="imagingCompareOlder">'+options(state.imagingCompareOlder)+'</select></label><label class="compare-field">报告二<select id="imagingCompareNewer">'+options(state.imagingCompareNewer)+'</select></label><button id="imagingCompareConfirm">确定</button></div>'+imagingCompareResult(sorted)+'</section>'}
