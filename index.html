@@ -246,15 +246,31 @@ function reportSentences(text){return String(text||'').replace(/【(?:胸部|腹
 function compareFindings(){return (privateRules().compareFindings||[]).map(x=>({name:x.name,re:new RegExp(x.pattern)}))}
 function findingSize(text){const value=String(text||'').match(/(?:长径|直径|大小)?\s*约?\s*(\d+(?:\.\d+)?)\s*mm/i);return value?Number(value[1]):null}
 function findingState(text,rule){const source=String(text||''),match=source.match(rule.re);if(!match)return {mentioned:false,text:'',present:null,size:null};const value=match[0],notSeen=/(?:现已|本次)?未见|消失/.test(value);return {mentioned:true,text:value,present:!notSeen,size:notSeen?null:findingSize(value)}}
+function reportFindingText(text){
+  return reportSentences(text).map(sentence=>{
+    const line=sentence.trim();
+    if(/^(?:书写|审核|报告|检查|申请|签发|打印)\s*(?:日期|时间)\s*[:：]|^(?:检查号|报告号|申请单号|病案号|报告医师|审核医师|书写医师)\s*[:：]/.test(line))return '';
+    return line
+      .replace(/^(?:[【\[]\s*)?(?:印象|影像印象|诊断意见|检查所见|影像所见|检查意见)(?:\s*[】\]])?\s*(?:[:：]\s*|$)/,'')
+      .replace(/^(?:[“"]?[^“”"\n]{1,20}术后[”"]?，\s*)?与[^。；;：:\n]{1,50}(?:对比|比较)\s*[:：]\s*/,'')
+      .trim();
+  }).filter(Boolean).join('\n');
+}
 function findingChanges(older,newer){
-const oldText=compareText(older),newText=compareText(newer),groups={oldOnly:[],newOnly:[],paired:[]};
-compareFindings().forEach(rule=>{const a=findingState(oldText,rule),b=findingState(newText,rule);if(!a.mentioned&&!b.mentioned)return;const row={name:rule.name,old:a.text||'未提及',new:b.text||'未提及'};groups[a.mentioned&&b.mentioned?'paired':a.mentioned?'oldOnly':'newOnly'].push(row)});
-const remaining=text=>reportSentences(text).map(s=>s.trim()).filter(s=>s&&!compareFindings().some(rule=>rule.re.test(s)));
-const a=remaining(oldText),b=remaining(newText),normalize=s=>s.replace(/\s+/g,'');
-a.forEach(s=>{if(!b.some(t=>normalize(t)===normalize(s)))groups.oldOnly.push({name:'其他报告描述',old:s,new:'未见相同表述'})});
-b.forEach(s=>{if(!a.some(t=>normalize(t)===normalize(s)))groups.newOnly.push({name:'其他报告描述',old:'未见相同表述',new:s})});
-const metastasis=text=>reportSentences(text).map(s=>s.trim()).filter(s=>/转移/.test(s));
-return {...groups,metastasisOld:metastasis(oldText),metastasisNew:metastasis(newText)};
+  const oldText=reportFindingText(compareText(older)),newText=reportFindingText(compareText(newer));
+  const groups={oldOnly:[],newOnly:[],paired:[]};
+  compareFindings().forEach(rule=>{
+    const a=findingState(oldText,rule),b=findingState(newText,rule);
+    if(!a.mentioned&&!b.mentioned)return;
+    const row={name:rule.name,old:a.text||'未提及',new:b.text||'未提及'};
+    groups[a.mentioned&&b.mentioned?'paired':a.mentioned?'oldOnly':'newOnly'].push(row);
+  });
+  const metastasis=text=>reportSentences(text).map(s=>s.trim()).filter(s=>/转移/.test(s));
+  const oldMetastasis=metastasis(oldText),newMetastasis=metastasis(newText);
+  const metastasisRows=oldMetastasis.length||newMetastasis.length?[{
+    name:'转移相关描述',old:oldMetastasis.join(' ')||'未提及',new:newMetastasis.join(' ')||'未提及'
+  }]:[];
+  return {...groups,metastasisRows};
 }
 function compareAnalysis(older,newer){
 const result=findingChanges(older,newer);
@@ -264,7 +280,7 @@ function compareSummaryHtml(analysis,older,newer){
 const r=analysis.result;
 const table=rows=>'<div class="table-wrap"><table><thead><tr><th>部位／项目</th><th>'+esc(older.date)+'</th><th>'+esc(newer.date)+'</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.old)+'</td><td>'+esc(x.new)+'</td></tr>').join('')+'</tbody></table></div>';
 const section=(title,rows)=>'<div class="compare-section"><h4>'+title+'</h4>'+(rows.length?table(rows):'<p>无匹配项。</p>')+'</div>';
-return '<div class="compare-summary">'+section('旧报告提及，新报告未提及',r.oldOnly)+section('新报告提及，旧报告未提及',r.newOnly)+section('两次均提及的部位／项目',r.paired)+'<p class="compare-disclaimer">以上比较报告文字：未提及不等于病灶消失或新发；“不除外转移”“未见转移”等限定语保留原意。同部位不保证同一病灶，“同前”等沿用原报告的对比日期。其他报告描述按原句列出，措辞不同也可能指同一事项。</p></div>';
+return '<div class="compare-summary">'+section('旧报告提及，新报告未提及',r.oldOnly)+section('新报告提及，旧报告未提及',r.newOnly)+section('两次均提及的部位／项目',r.paired)+section('转移相关描述',r.metastasisRows)+'<p class="compare-disclaimer">以上比较报告文字：未提及不等于病灶消失或新发；“不除外转移”“未见转移”等限定语保留原意。同部位不保证同一病灶，“同前”等沿用原报告的对比日期。</p></div>';
 }
 function imagingCompareResult(rows){if(!state.imagingCompareReady)return'';const reportOne=rows.find(r=>r.date===state.imagingCompareOlder),reportTwo=rows.find(r=>r.date===state.imagingCompareNewer);if(!reportOne||!reportTwo)return'<div class="compare-result compare-empty">请选择两份有效报告后再进行对比。</div>';if(reportOne===reportTwo||reportOne.date===reportTwo.date)return'<div class="compare-result compare-empty">请选择两份不同的报告进行对比。</div>';const [older,newer]=[reportOne,reportTwo].sort((a,b)=>a.date.localeCompare(b.date));const analysis=compareAnalysis(older,newer);return '<div class="compare-result"><div class="compare-result-head"><div><h3>报告对比结果</h3><p class="compare-disclaimer">系统已按检查日期自动识别先后。以下为依据报告文字生成的辅助整理，不替代医生阅片或临床判断。</p></div><div class="compare-flags">'+analysis.signals.map(x=>'<span class="compare-flag '+x.kind+'">'+esc(x.label)+'</span>').join('')+'</div></div>'+compareSummaryHtml(analysis,older,newer)+'<div class="compare-grid"><article class="compare-report"><h4>较早报告</h4><p class="date">'+esc(older.date)+' · '+esc(imagingTitle(older.title))+'</p>'+imagingReportHtml(compareText(older),older.title,older.groupReportByRegion)+'</article><article class="compare-report"><h4>较新报告</h4><p class="date">'+esc(newer.date)+' · '+esc(imagingTitle(newer.title))+'</p>'+imagingReportHtml(compareText(newer),newer.title,newer.groupReportByRegion)+'</article></div></div>'}
 function imagingComparePanel(rows){if(!state.imagingCompareOpen)return'';const sorted=[...rows].sort((a,b)=>a.date.localeCompare(b.date));if(!state.imagingCompareOlder&&sorted.length>1)state.imagingCompareOlder=sorted.at(-2).date;if(!state.imagingCompareNewer&&sorted.length)state.imagingCompareNewer=sorted.at(-1).date;const options=selected=>sorted.map(r=>'<option value="'+esc(r.date)+'"'+(r.date===selected?' selected':'')+'>'+esc(compareReportLabel(r))+'</option>').join('');return '<section class="compare-panel"><div class="compare-controls"><label class="compare-field">报告一<select id="imagingCompareOlder">'+options(state.imagingCompareOlder)+'</select></label><label class="compare-field">报告二<select id="imagingCompareNewer">'+options(state.imagingCompareNewer)+'</select></label><button id="imagingCompareConfirm">确定</button></div>'+imagingCompareResult(sorted)+'</section>'}
