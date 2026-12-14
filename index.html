@@ -243,9 +243,23 @@ function imagingReportHtml(value,title,groupByRegion=true,defaultHeading='检查
 function compareReportLabel(r){return (r.date||'日期未记录')+' · '+imagingTitle(r.title)}
 function compareText(r){return imagingReportText(r?.details||r?.summary||'')}
 function reportSentences(text){return String(text||'').replace(/【(?:胸部|腹盆部)检查意见】/g,'').match(/[^。！？；;\n]+[。！？；;]?/g)||[]}
-function compareFindings(){return (privateRules().compareFindings||[]).map(x=>({name:x.name,re:new RegExp(x.pattern)}))}
-function findingSize(text){const value=String(text||'').match(/(?:长径|直径|大小)?\s*约?\s*(\d+(?:\.\d+)?)\s*mm/i);return value?Number(value[1]):null}
-function findingState(text,rule){const source=String(text||''),match=source.match(rule.re);if(!match)return {mentioned:false,text:'',present:null,size:null};const value=match[0],notSeen=/(?:现已|本次)?未见|消失/.test(value);return {mentioned:true,text:value,present:!notSeen,size:notSeen?null:findingSize(value)}}
+function adrenalFindingRule(side){
+  return new RegExp(side+'肾上腺[^。！？；;\\n]{0,30}?(?:增粗|增厚|结节|肿块|占位)[^。！？；;\\n]*');
+}
+function compareFindings(){
+  return (privateRules().compareFindings||[]).map(rule=>{
+    const side=rule.name.match(/([左右])肾上腺/)?.[1];
+    return {name:rule.name,re:new RegExp(rule.pattern),fallback:side?adrenalFindingRule(side):null};
+  });
+}
+function findingState(text,rule){
+  const source=String(text||'');
+  const match=source.match(rule.re)||(rule.fallback?source.match(rule.fallback):null);
+  return match?.[0]||'';
+}
+function recurrenceFindings(text){
+  return [...new Set(reportSentences(text).map(sentence=>sentence.trim()).filter(sentence=>/复发/.test(sentence)))].join(' ');
+}
 function reportFindingText(text){
   return reportSentences(text).map(sentence=>{
     const line=sentence.trim();
@@ -259,11 +273,14 @@ function reportFindingText(text){
 function findingChanges(older,newer){
   const oldText=reportFindingText(compareText(older)),newText=reportFindingText(compareText(newer));
   const groups={oldOnly:[],newOnly:[],paired:[]};
+  const addFinding=(name,oldFinding,newFinding)=>{
+    if(!oldFinding&&!newFinding)return;
+    const row={name,old:oldFinding||'未提及',new:newFinding||'未提及'};
+    groups[oldFinding&&newFinding?'paired':oldFinding?'oldOnly':'newOnly'].push(row);
+  };
+  addFinding('复发相关描述',recurrenceFindings(oldText),recurrenceFindings(newText));
   compareFindings().forEach(rule=>{
-    const a=findingState(oldText,rule),b=findingState(newText,rule);
-    if(!a.mentioned&&!b.mentioned)return;
-    const row={name:rule.name,old:a.text||'未提及',new:b.text||'未提及'};
-    groups[a.mentioned&&b.mentioned?'paired':a.mentioned?'oldOnly':'newOnly'].push(row);
+    addFinding(rule.name,findingState(oldText,rule),findingState(newText,rule));
   });
   const metastasis=text=>reportSentences(text).map(s=>s.trim()).filter(s=>/转移/.test(s));
   const oldMetastasis=metastasis(oldText),newMetastasis=metastasis(newText);
