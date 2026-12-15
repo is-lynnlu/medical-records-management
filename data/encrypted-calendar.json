@@ -19,5 +19,15 @@
     "0EHwsQ8+ME/jFWnTg14z4A==",
     "N8osZZj2YqzAocin02MeYA=="
   ],
-  "updates": []
+  "updates": [
+    {
+      "version": 2,
+      "algorithm": "RSA-OAEP-SHA256+A256GCM",
+      "keyId": "QNH0fVXFi5c56+kj7kKW60u82c4RoEakDKAf1nHTgMw=",
+      "wrappedKey": "W4NYDCyWBPPgzod9wus1GqcWfNi9eJIm31nz9DqML4KkF5U6zBTZfHhaHqTmJHBUDwCN4N5O/M9m5SE0QaO00skxSnqx+vpoWCjuCt1AW/IybL/BdYpfj2WY2jwbytF3aZRcWCmVBjjKsWg0PvVI/ZduG76bQrsVfqaAgAK5ONzM6f1VZqriA0L4kDef7ZK6taMIIkB7BvyvsOiHI70lXaNJYTMIQxsqlfQZCd+jFHw2ED17UE6EGv/ePW+QE07zUUj+B5X+ShUjG1OgagVtk8G0SAQCGR3ZlsCCzlHhoaQyylYlDkZo8IrmIgZJfC+R6e+4Tu9RH7CyUkgTUnC+az/4CGflWLxl1kBuSAo2kES90PkQM8z0ZKsL4XFMoNrAk44xN5sROBUoEtx46dKbeCmQbc4cfwfr5y6yTU3cQTqn/TNBNHl99d5OxLH4XhXdSXn6Pi97zhVGJniylb8MWcmwiIRVLOG6Py4Ae0xwDDzwDEP93vG2KZJEiJ22dau6",
+      "iv": "BLyHRQMnW7WKFzvk",
+      "tag": "z4qR1+7qoodrQL3IX8sZmg==",
+      "data": "KF5fvEbyNGyAwQegELAwle8syO4uWnLNwnzOLHD0sLQYJFGO6dIF/T75kzwVco7zkody8vvBN84eUfScFmoWysqEBmViON1LnwbSRycn6zVJP9vWgUN4"
+    }
+  ]
 }

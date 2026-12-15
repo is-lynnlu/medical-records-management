@@ -209,16 +209,17 @@ async function readCalendarUpdates(packs, decryptPack){
   if(file.version!==1||!Array.isArray(file.legacyTags)||!file.legacyTags.length||
      !file.legacyTags.every((tag,i)=>typeof tag==='string'&&packs[i]?.tag===tag)||
      !Array.isArray(file.updates))throw new Error('Calendar history mismatch');
-  const overrides={};
+  const overrides={},additions={};
   for(const pack of file.updates){
     const payload=await decryptPack(pack);
     if(payload?.scope!=='calendar-v1'||!payload.days||Array.isArray(payload.days)||typeof payload.days!=='object')throw new Error('Invalid calendar');
     for(const [day,items] of Object.entries(payload.days)){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Array.isArray(items)||!items.every(x=>typeof x==='string'))throw new Error('Invalid day');
-      overrides[day]=items;
+      if(payload.additive===true)additions[day]=[...(additions[day]||[]),...items];
+      else{overrides[day]=items;delete additions[day];}
     }
   }
-  return {overrides,legacyCount:file.legacyTags.length};
+  return {overrides,additions,legacyCount:file.legacyTags.length};
 }
 async function decryptExternalUpdates(pw){
   const packs=window.encryptedMedicalRecordUpdates||[],updates=[];
@@ -237,10 +238,10 @@ async function decryptExternalUpdates(pw){
   }
   let calendarWarning='';
   try{
-    const {overrides,legacyCount}=await readCalendarUpdates(packs,pack=>MedicalRecordCrypto.decryptUpdate(config,privateKey,pack));
+    const {overrides,additions,legacyCount}=await readCalendarUpdates(packs,pack=>MedicalRecordCrypto.decryptUpdate(config,privateKey,pack));
     if(failedCount||updates.slice(legacyCount).some(u=>Object.keys(u.presentationPatch||{}).some(k=>/^calendar/i.test(k)||k==='s1Ranges')))
       calendarWarning='日历可能不完整或包含未同步的变更，请核对提醒清单。';
-    updates.push({calendarOverrides:overrides});
+    updates.push({calendarOverrides:overrides,calendarAdditions:additions});
   }catch{calendarWarning='独立日历加载或校验失败，仅显示病历中的历史日历。'}
   return {updates,failedCount,calendarWarning};
 }
@@ -261,6 +262,9 @@ function applyPrivatePresentation(updates){
  for(const [day,items] of Object.entries(updates.at(-1)?.calendarOverrides||{})){
    if(items.length)CALENDAR_DATA.events[day]=[...new Set(items)];
    else delete CALENDAR_DATA.events[day];
+ }
+ for(const [day,items] of Object.entries(updates.at(-1)?.calendarAdditions||{})){
+   CALENDAR_DATA.events[day]=[...new Set([...(CALENDAR_DATA.events[day]||[]),...items])];
  }
 }
 function applyTextRules(value,rules){let text=String(value||'');for(const rule of rules||[])text=text.replace(new RegExp(rule.pattern,'g'),rule.replacement);return text}
