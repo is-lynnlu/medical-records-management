@@ -20,6 +20,9 @@ const payload = JSON.parse(await readFile(inputPath, "utf8"));
 if (!payload || !Array.isArray(payload.records) || !payload.records.every(record => record.id && record.date && record.type)) {
   throw new Error("Input must contain records with stable id, date and type.");
 }
+if (Object.keys(payload.presentationPatch || {}).some(k => /^calendar/i.test(k) || k === "s1Ranges") || payload.calendarOverrides || payload.scope === "calendar-v1") {
+  throw new Error("Use tools/encrypt-calendar.mjs for calendar changes; split mixed updates.");
+}
 const pack = await MedicalRecordCrypto.encryptUpdate(config, payload);
 const result = "window.encryptedMedicalRecordUpdates = " + JSON.stringify([...updates, pack]) + ";\n" +
   "window.medicalRecordUpdateKey = " + JSON.stringify(config) + ";\n";
