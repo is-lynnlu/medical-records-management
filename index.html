@@ -517,7 +517,7 @@ return '<div class="chart-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="chart ma
 function record(r){return '<article class="record"><div class="record-top"><span class="date">'+esc(r.date)+'</span><span class="pill">'+esc(TYPES[r.type]||r.type)+'</span></div><h3>'+esc(r.title)+'</h3><p class="preline">'+esc(r.summary||r.details||'')+'</p>'+(r.metrics?.length?'<div class="metric-row">'+r.metrics.slice(0,r.type==='lab'?80:6).filter(m=>m.key!=='备注').map(m=>metricCard({...m,raw:m.value})).join('')+'</div>':'')+'</article>'}
 const DEFAULT_REFS={'WBC 白细胞':'3.50–9.50','NEUT3 中性粒细胞绝对值':'2.00–7.50','NEUT# 中性粒细胞绝对值':'2.00–7.50','HGB 血红蛋白':'120–160','PLT 血小板':'100–350','RBC 红细胞':'4.00–5.50','AST 天门冬氨酸氨基转移酶':'15–40','ALT 丙氨酸氨基转移酶':'9–50','GGT 谷氨酰转肽酶':'10–60','ALP 碱性磷酸酶':'45–125','GLU 葡萄糖':'3.9–6.1','HbA1c 糖化血红蛋白':'4.5–6.3','hs-CRP C反应蛋白（超敏）':'<3.00'};
 function defaultRef(key){const code=markerCode(key);return DEFAULT_REFS[key]||(MARKER_REFS[code]!=null?markerRef(code):'')}
-function refBounds(ref){const s=String(ref||'').replace(/参考值|参考|：|:/g,'').trim();if(!s)return null;const nums=[...s.matchAll(/-?\d+(?:\.\d+)?/g)].map(m=>Number(m[0]));if(/[≤<]/.test(s)&&nums.length)return {high:nums[0]};if(/[≥>]/.test(s)&&nums.length)return {low:nums[0]};if(nums.length>=2)return {low:nums[0],high:nums[1]};return null}
+function refBounds(ref){const s=String(ref||'').replace(/参考值|参考|：|:/g,'').trim();if(!s)return null;const nums=[...s.replace(/(\d)\s*-\s*(?=-?\d)/g,'$1–').matchAll(/-?\d+(?:\.\d+)?/g)].map(m=>Number(m[0]));if(/[≤<]/.test(s)&&nums.length)return {high:nums[0]};if(/[≥>]/.test(s)&&nums.length)return {low:nums[0]};if(nums.length>=2)return {low:nums[0],high:nums[1]};return null}
 function refStatus(value,ref){const v=num(value);const b=refBounds(ref);if(!Number.isFinite(v)||!b)return '';if(Number.isFinite(b.high)&&v>b.high)return 'high';if(Number.isFinite(b.low)&&v<b.low)return 'low';return 'normal'}
 function metricStatus(m,key){const byRef=refStatus(m?.value, m?.ref||defaultRef(key));return byRef||status(m?.raw||m?.value)||m?.status||''}
 function displayRef(m,key){return m?.ref||defaultRef(key)||''}
@@ -574,14 +574,15 @@ const minMs=allPts[0].ms,maxMs=allPts[allPts.length-1].ms,label=scope==='lab'?'�
 const fromMs=minMs+(maxMs-minMs)*from/100,toMs=minMs+(maxMs-minMs)*to/100;
 return '<div class="chart-range" data-chart-range="'+scope+'" data-min-ms="'+minMs+'" data-max-ms="'+maxMs+'" style="--range-from:'+from+'%;--range-to:'+to+'%"><div class="chart-range-track"><span class="chart-range-selection"></span></div><input class="chart-range-start" type="range" min="0" max="100" step="1" value="'+from+'" aria-label="'+label+'起始时间"><input class="chart-range-end" type="range" min="0" max="100" step="1" value="'+to+'" aria-label="'+label+'结束时间"><span class="chart-range-date chart-range-start-date">'+chartRangeDate(fromMs)+'</span><span class="chart-range-date chart-range-end-date">'+chartRangeDate(toMs)+'</span></div>';
 }
-function trendChart(rows,key,axisName=key,scope='lab'){
+function trendChart(rows,key,axisName=key,scope='lab',reference){
 const allPts=rows.map(r=>{const m=metric(r,[key]);return {date:r.date,ms:dateMs(r.date),v:m?.value,raw:m?.raw||m?.value,ref:displayRef(m,key),st:metricStatus(m,key)}}).filter(x=>Number.isFinite(x.v)&&Number.isFinite(x.ms)).sort((a,b)=>a.ms-b.ms);
 if(allPts.length<2)return '<div class="empty">可绘制数据不足</div>';
 let from=Math.max(0,Math.min(98,Number(state[scope+'ChartFrom'])||0)),to=Math.max(from+2,Math.min(100,Number(state[scope+'ChartTo'])||100));
 const fullStartMs=allPts[0].ms,fullEndMs=allPts[allPts.length-1].ms||fullStartMs+86400000,selectedStartMs=fullStartMs+(fullEndMs-fullStartMs)*from/100,selectedEndMs=fullStartMs+(fullEndMs-fullStartMs)*to/100;
 let pts=allPts.filter(p=>p.ms>=selectedStartMs&&p.ms<=selectedEndMs);
 if(pts.length<2){const center=(selectedStartMs+selectedEndMs)/2;pts=[...allPts].sort((a,b)=>Math.abs(a.ms-center)-Math.abs(b.ms-center)).slice(0,2).sort((a,b)=>a.ms-b.ms)}
-const bounds=refBounds(pts.find(p=>p.ref)?.ref||defaultRef(key));
+const ref=reference??(pts.find(p=>p.ref)?.ref||defaultRef(key));
+const bounds=refBounds(ref);
 const h=460,l=76,rr=120,t=34,b=60,w=1120,startMs=pts[0].ms,endMs=pts[pts.length-1].ms||pts[0].ms+86400000;
 const vals=pts.map(p=>p.v).concat(bounds?[bounds.low,bounds.high].filter(Number.isFinite):[]);
 const pad=Math.max(1,(Math.max(...vals)-Math.min(...vals))*.12);
@@ -595,10 +596,10 @@ let refMark='';
 if(bounds){
 if(Number.isFinite(bounds.low)&&Number.isFinite(bounds.high)){
 const highY=y(bounds.high),lowY=y(bounds.low),labelY=(highY+lowY)/2+4;
-refMark='<line x1="'+l+'" x2="'+(w-rr)+'" y1="'+highY+'" y2="'+highY+'" class="marker-threshold"><title>参考值上限：'+bounds.high+'</title></line><line x1="'+l+'" x2="'+(w-rr)+'" y1="'+lowY+'" y2="'+lowY+'" class="marker-threshold"><title>参考值下限：'+bounds.low+'</title></line><text x="'+(w-rr+14)+'" y="'+labelY.toFixed(1)+'" class="marker-ref-label">参考值：'+esc(defaultRef(key))+'</text>';
+refMark='<line x1="'+l+'" x2="'+(w-rr)+'" y1="'+highY+'" y2="'+highY+'" class="marker-threshold"><title>参考值上限：'+bounds.high+'</title></line><line x1="'+l+'" x2="'+(w-rr)+'" y1="'+lowY+'" y2="'+lowY+'" class="marker-threshold"><title>参考值下限：'+bounds.low+'</title></line><text x="'+(w-rr+14)+'" y="'+labelY.toFixed(1)+'" class="marker-ref-label">参考值：'+esc(ref)+'</text>';
 }else{
 const v=Number.isFinite(bounds.high)?bounds.high:bounds.low;
-if(Number.isFinite(v))refMark='<line x1="'+l+'" x2="'+(w-rr)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="marker-threshold"><title>参考界值：'+v+'</title></line><text x="'+(w-rr+14)+'" y="'+(y(v)+4).toFixed(1)+'" class="marker-ref-label">参考值：'+esc(defaultRef(key))+'</text>';
+if(Number.isFinite(v))refMark='<line x1="'+l+'" x2="'+(w-rr)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="marker-threshold"><title>参考界值：'+v+'</title></line><text x="'+(w-rr+14)+'" y="'+(y(v)+4).toFixed(1)+'" class="marker-ref-label">参考值：'+esc(ref)+'</text>';
 }}
 const d=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(p.v).toFixed(1)).join(' ');
 const spanDays=(endMs-startMs)/86400000,tickMonthStep=spanDays<=210?1:spanDays<=420?2:3,timeTicks=[];
@@ -609,7 +610,7 @@ const valueLabels=nonOverlappingValueLabels(pts,x,y,t+14,h-b-5);
 const legend=[['surgery','胰体尾+脾切除术'],['ag','AG化疗'],['s1','替吉奥']].map(([treatmentKey,label])=>'<span><i class="legend-swatch legend-swatch-'+treatmentKey+'" style="background:'+MARKER_TREATMENT_COLORS[treatmentKey]+'"></i>'+esc(label)+'</span>').join('');
 return '<div class="chart-legend chart-legend-top">'+legend+'</div><div class="chart-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="chart trend-chart">'+bands+refMark+ticks+'<path d="'+d+'" fill="none" class="trend-line" stroke-width="3"/>'+circles+valueLabels+labels+'<text x="'+((w+l-rr)/2).toFixed(1)+'" y="'+(h-14)+'" text-anchor="middle" class="axis-title">日期</text><text x="20" y="'+((h+t-b)/2).toFixed(1)+'" transform="rotate(-90 20 '+((h+t-b)/2).toFixed(1)+')" text-anchor="middle" class="axis-title">'+esc(axisName)+'</text></svg></div>'+chartRangeControl(scope,allPts,from,to);
 }
-function chart(rows,key){return trendChart(rows,key,key,'lab')}
+function chart(rows,key,reference){return trendChart(rows,key,key,'lab',reference)}
 function labs(){const allRows=rec(['lab']).filter(hasLabResults), keys=labKeys(), rows=allRows.filter(inLabRange);
 const newestFirst=[...rows].reverse(), references=new Map();
 for(const row of newestFirst){
@@ -618,7 +619,7 @@ for(const row of newestFirst){
     if(ref&&ref!=='/'&&!references.has(key))references.set(key,{ref,date:row.date});
   }
 }
-if(!keys.includes(state.labMetric))state.labMetric=keys[0]||'WBC 白细胞';const header='<tr><th><span class="lab-cn">日期</span><span class="lab-abbr">Date</span><span class="lab-ref">/</span></th>'+keys.map(key=>labHeaderCell(key,references.get(key))).join('')+'<th><span class="lab-cn">备注</span><span class="lab-abbr">Note</span><span class="lab-ref">/</span></th></tr>';const body=newestFirst.map(r=>'<tr><td>'+esc(r.date)+'</td>'+keys.map(k=>'<td>'+metricCell(metric(r,[k]),k)+'</td>').join('')+'<td>'+esc(labRemark(r))+'</td></tr>').join('')||'<tr><td colspan="'+(keys.length+2)+'">所选时间段内没有血检结果</td></tr>';appShell('<section class="card"><div class="section-head"><h2>血液检查趋势</h2><select id="labMetric">'+keys.map(k=>'<option '+(k===state.labMetric?'selected':'')+'>'+esc(k)+'</option>').join('')+'</select></div>'+chart(rows,state.labMetric)+labTableToolbar(rows,allRows.length)+'<div class="table-wrap"><table class="lab-table"><thead>'+header+'</thead><tbody>'+body+'</tbody></table></div></section>')}
+if(!keys.includes(state.labMetric))state.labMetric=keys[0]||'WBC 白细胞';const header='<tr><th><span class="lab-cn">日期</span><span class="lab-abbr">Date</span><span class="lab-ref">/</span></th>'+keys.map(key=>labHeaderCell(key,references.get(key))).join('')+'<th><span class="lab-cn">备注</span><span class="lab-abbr">Note</span><span class="lab-ref">/</span></th></tr>';const body=newestFirst.map(r=>'<tr><td>'+esc(r.date)+'</td>'+keys.map(k=>'<td>'+metricCell(metric(r,[k]),k)+'</td>').join('')+'<td>'+esc(labRemark(r))+'</td></tr>').join('')||'<tr><td colspan="'+(keys.length+2)+'">所选时间段内没有血检结果</td></tr>';appShell('<section class="card"><div class="section-head"><h2>血液检查趋势</h2><select id="labMetric">'+keys.map(k=>'<option '+(k===state.labMetric?'selected':'')+'>'+esc(k)+'</option>').join('')+'</select></div>'+chart(rows,state.labMetric,references.get(state.labMetric)?.ref||defaultRef(state.labMetric))+labTableToolbar(rows,allRows.length)+'<div class="table-wrap"><table class="lab-table"><thead>'+header+'</thead><tbody>'+body+'</tbody></table></div></section>')}
 function markers(){const allRows=rec(['marker']).filter(hasMarkerResults), keys=markerKeys(), rows=allRows.filter(inMarkerRange);if(!keys.includes(state.markerMetric))state.markerMetric=keys.find(k=>/CA19/.test(k))||keys[0]||'CA19-9';const header='<tr><th><span class="lab-cn">日期</span><span class="lab-abbr">Date</span><span class="lab-ref">/</span></th>'+keys.map(markerHeaderCell).join('')+'<th><span class="lab-cn">肿标监测周期</span><span class="lab-abbr">Cycle</span><span class="lab-ref">/</span></th></tr>';const body=[...rows].reverse().map(r=>'<tr><td>'+esc(r.date)+'</td>'+keys.map(k=>{const m=metric(r,[k]);return '<td>'+metricCell(m,k,markerStatus(k,m?.raw))+'</td>'}).join('')+'<td>'+esc(markerCycle(r))+'</td></tr>').join('')||'<tr><td colspan="'+(keys.length+2)+'">所选时间段内没有肿瘤标志物记录</td></tr>';appShell('<section class="card"><div class="section-head"><h2>肿瘤标志物趋势</h2><select id="markerMetric">'+keys.map(k=>'<option '+(k===state.markerMetric?'selected':'')+'>'+esc(k)+'</option>').join('')+'</select></div>'+trendChart(rows,state.markerMetric,markerCode(state.markerMetric),'marker')+markerTableToolbar(rows,allRows.length)+'<div class="table-wrap"><table class="lab-table"><thead>'+header+'</thead><tbody>'+body+'</tbody></table></div></section>')}
 function imagingOriginal(record){
   const photos=record.reportJpegs||[{jpeg:record.reportJpeg}];
