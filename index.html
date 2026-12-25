@@ -202,6 +202,9 @@ let state={profile:null,records:[],tab:'overview',q:'',calendarYear:initialCalen
 function esc(s){return String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;')}function b64(v){const bin=atob(v);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a}
 async function decryptPayload(payload,pw){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(payload.salt),iterations:payload.iterations,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);const enc=b64(payload.data),tag=b64(payload.tag),all=new Uint8Array(enc.length+tag.length);all.set(enc);all.set(tag,enc.length);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(payload.iv)},key,all);return JSON.parse(new TextDecoder().decode(plain))}
 async function decrypt(pw){return decryptPayload(encryptedSeedData,pw)}
+function removeCalendarTitles(days,titles){
+  for(const day of Object.keys(days))days[day]=days[day].filter(item=>!titles.has(item.trim()));
+}
 async function readCalendarUpdates(packs, decryptPack){
   const response=await fetch('data/encrypted-calendar.json',{cache:'no-store'});
   if(!response.ok)throw new Error('Calendar unavailable');
@@ -209,17 +212,24 @@ async function readCalendarUpdates(packs, decryptPack){
   if(file.version!==1||!Array.isArray(file.legacyTags)||!file.legacyTags.length||
      !file.legacyTags.every((tag,i)=>typeof tag==='string'&&packs[i]?.tag===tag)||
      !Array.isArray(file.updates))throw new Error('Calendar history mismatch');
-  const overrides={},additions={};
+  const overrides={},additions={},removedTitles=new Set();
   for(const pack of file.updates){
     const payload=await decryptPack(pack);
     if(payload?.scope!=='calendar-v1'||!payload.days||Array.isArray(payload.days)||typeof payload.days!=='object')throw new Error('Invalid calendar');
+    if(payload.removeTitles!==undefined){
+      if(!Array.isArray(payload.removeTitles)||!payload.removeTitles.every(title=>typeof title==='string'&&title.trim()))throw new Error('Invalid calendar removal');
+      const titles=new Set(payload.removeTitles.map(title=>title.trim()));
+      titles.forEach(title=>removedTitles.add(title));
+      removeCalendarTitles(overrides,titles);
+      removeCalendarTitles(additions,titles);
+    }
     for(const [day,items] of Object.entries(payload.days)){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Array.isArray(items)||!items.every(x=>typeof x==='string'))throw new Error('Invalid day');
       if(payload.additive===true)additions[day]=[...(additions[day]||[]),...items];
       else{overrides[day]=items;delete additions[day];}
     }
   }
-  return {overrides,additions,legacyCount:file.legacyTags.length};
+  return {overrides,additions,removedTitles,legacyCount:file.legacyTags.length};
 }
 async function decryptExternalUpdates(pw){
   const packs=window.encryptedMedicalRecordUpdates||[],updates=[];
@@ -238,10 +248,10 @@ async function decryptExternalUpdates(pw){
   }
   let calendarWarning='';
   try{
-    const {overrides,additions,legacyCount}=await readCalendarUpdates(packs,pack=>MedicalRecordCrypto.decryptUpdate(config,privateKey,pack));
+    const {overrides,additions,removedTitles,legacyCount}=await readCalendarUpdates(packs,pack=>MedicalRecordCrypto.decryptUpdate(config,privateKey,pack));
     if(failedCount||updates.slice(legacyCount).some(u=>Object.keys(u.presentationPatch||{}).some(k=>/^calendar/i.test(k)||k==='s1Ranges')))
       calendarWarning='日历可能不完整或包含未同步的变更，请核对提醒清单。';
-    updates.push({calendarOverrides:overrides,calendarAdditions:additions});
+    updates.push({calendarOverrides:overrides,calendarAdditions:additions,calendarRemovedTitles:removedTitles});
   }catch{calendarWarning='独立日历加载或校验失败，仅显示病历中的历史日历。'}
   return {updates,failedCount,calendarWarning};
 }
@@ -259,6 +269,8 @@ function applyPrivatePresentation(updates){
  for(const [date,events] of eventEntries){
    CALENDAR_DATA.events[date]=[...new Set([...(CALENDAR_DATA.events[date]||[]),...events])];
  }
+ const removedTitles=updates.at(-1)?.calendarRemovedTitles;
+ if(removedTitles?.size)removeCalendarTitles(CALENDAR_DATA.events,removedTitles);
  for(const [day,items] of Object.entries(updates.at(-1)?.calendarOverrides||{})){
    if(items.length)CALENDAR_DATA.events[day]=[...new Set(items)];
    else delete CALENDAR_DATA.events[day];
